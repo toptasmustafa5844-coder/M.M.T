@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 void main() {
   runApp(const MMT());
@@ -64,6 +65,18 @@ Widget renkliButon(
   );
 }
 
+Widget altYazi() {
+  return const SafeArea(
+    child: Padding(
+      padding: EdgeInsets.all(16),
+      child: Text(
+        'M.M.T',
+        textAlign: TextAlign.center,
+      ),
+    ),
+  );
+}
+
 class AnaEkran extends StatelessWidget {
   const AnaEkran({super.key});
 
@@ -71,7 +84,7 @@ class AnaEkran extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Mağaza Adı'),
+        title: const Text('M M T'),
       ),
       body: ListView(
         padding: const EdgeInsets.all(16),
@@ -91,15 +104,7 @@ class AnaEkran extends StatelessWidget {
           ),
         ],
       ),
-      bottomNavigationBar: const SafeArea(
-        child: Padding(
-          padding: EdgeInsets.all(16),
-          child: Text(
-            'M.M.T',
-            textAlign: TextAlign.center,
-          ),
-        ),
-      ),
+      bottomNavigationBar: altYazi(),
     );
   }
 }
@@ -125,6 +130,45 @@ class GenelAyarlar extends StatelessWidget {
     );
   }
 
+  void guncelle(BuildContext context) {
+    const adres =
+        'https://github.com/toptasmustafa5844-coder/M.M.T/actions';
+
+    showDialog(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Uygulama Güncelleme'),
+        content: const Text(
+          'Yeni sürümleri GitHub üzerinden kontrol edebilirsiniz.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: const Text('Kapat'),
+          ),
+          ElevatedButton(
+            onPressed: () async {
+              await Clipboard.setData(
+                const ClipboardData(text: adres),
+              );
+              if (!dialogContext.mounted) return;
+              Navigator.pop(dialogContext);
+              if (!context.mounted) return;
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(
+                  content: Text(
+                    'Bağlantı kopyalandı. Chrome adres çubuğuna yapıştırın.',
+                  ),
+                ),
+              );
+            },
+            child: const Text('Güncelleme Bağlantısını Kopyala'),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -138,7 +182,7 @@ class GenelAyarlar extends StatelessWidget {
             'Güncelle',
             Icons.refresh,
             const Color(0xFF1976D2),
-            () => bilgi(context, 'Güncelle'),
+            () => guncelle(context),
           ),
           renkliButon(
             'Sıfırla',
@@ -160,15 +204,7 @@ class GenelAyarlar extends StatelessWidget {
           ),
         ],
       ),
-      bottomNavigationBar: const SafeArea(
-        child: Padding(
-          padding: EdgeInsets.all(16),
-          child: Text(
-            'M.M.T',
-            textAlign: TextAlign.center,
-          ),
-        ),
-      ),
+      bottomNavigationBar: altYazi(),
     );
   }
 }
