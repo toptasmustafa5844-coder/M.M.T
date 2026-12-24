@@ -9,6 +9,7 @@ dependencies:
     sdk: flutter
   http: ^1.2.2
   package_info_plus: ^8.1.0
+  shared_preferences: ^2.3.3
   ota_update: ^7.0.0
 flutter:
   uses-material-design: true
