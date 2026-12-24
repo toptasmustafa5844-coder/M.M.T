@@ -436,6 +436,14 @@ class AlimFirmaIsimleri extends StatelessWidget {
         children: [
           for (final firma in firmalar)
             ElevatedButton(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: const [
+                  Color(0xFF1565C0), Color(0xFF218838), Color(0xFF7B1FA2),
+                  Color(0xFFB45309), Color(0xFFAD1457), Color(0xFF00796B),
+                  Color(0xFFC62828), Color(0xFF455A64),
+                ][firmalar.indexOf(firma) % 8],
+                foregroundColor: Colors.white,
+              ),
               onPressed: () => Navigator.push(context, MaterialPageRoute(
                 builder: (_) => Scaffold(appBar: AppBar(title: Text(firma['Firma Adı'].toString()))),
               )),
