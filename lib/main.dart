@@ -650,7 +650,7 @@ class _AlimOdemeGecmisState extends State<AlimOdemeGecmis>{
  finally{if(mounted)setState(()=>busy=false);}
  }
  @override Widget build(BuildContext context){final records=odemeler();return Scaffold(appBar:AppBar(title:const Text('Geçmiş Tahsilat')),body:ListView(children:[
- ListTile(title:Text(odemeBakiyeYazi(odemeBakiye(widget.ad)))),
+ ListTile(title:Text.rich(TextSpan(children:[TextSpan(text:odemeBakiye(widget.ad)<0?'Alacaklıyım: ':'Verecekliyim: '),TextSpan(text:tlYazi(odemeBakiye(widget.ad).abs()),style:TextStyle(fontSize:24,fontWeight:FontWeight.bold,color:odemeBakiye(widget.ad)<0?Colors.green:Colors.red))]))),
  for(int i=records.length-1;i>=0;i--)if(records[i]['firma']==widget.ad)ListTile(title:Text.rich(TextSpan(children:[TextSpan(text:tlYazi(records[i]['tutar'] as num),style:const TextStyle(fontSize:24,fontWeight:FontWeight.bold,color:Colors.green)),TextSpan(text:' — ${records[i]['yontem']}')])),subtitle:Text('${records[i]['tarih']}\n${records[i]['not']??''}'),trailing:Row(mainAxisSize:MainAxisSize.min,children:[IconButton(icon:const Icon(Icons.edit),onPressed:busy?null:()async{await Navigator.push(context,MaterialPageRoute(builder:(_)=>AlimOdeme(ad:widget.ad,index:i)));if(mounted)setState((){});}),IconButton(icon:const Icon(Icons.delete),onPressed:busy?null:()=>sil(i))]))]));}
 }
 
