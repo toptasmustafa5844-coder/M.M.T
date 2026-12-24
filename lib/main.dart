@@ -545,7 +545,7 @@ class AlimHesap extends StatelessWidget {
  const AlimHesap({super.key,required this.ad});
  @override Widget build(BuildContext context){
  final borc=odemeBakiye(ad);
- return Scaffold(appBar:AppBar(title:const Text('Hesap Özeti')),body:ListView(children:[ListTile(title:const Text('Alacaklıyım'),trailing:Text('${tlYazi(borc<0?-borc:0.0)}',style:const TextStyle(fontSize:24,fontWeight:FontWeight.bold,color:Colors.green))),ListTile(title:const Text('Verecekliyim'),trailing:Text('${tlYazi(borc>0?borc:0.0)}',style:const TextStyle(fontSize:24,fontWeight:FontWeight.bold,color:Colors.green)))]));
+ return Scaffold(appBar:AppBar(title:const Text('Hesap Özeti')),body:ListView(children:[ListTile(title:const Text('Alacaklıyım'),trailing:Text('${tlYazi(borc<0?-borc:0.0)}',style:const TextStyle(fontSize:24,fontWeight:FontWeight.bold,color:Colors.green))),ListTile(title:const Text('Verecekliyim'),trailing:Text('${tlYazi(borc>0?borc:0.0)}',style:const TextStyle(fontSize:24,fontWeight:FontWeight.bold,color:Colors.red)))]));
  }
 }
 class AlimStok extends StatelessWidget {
