@@ -554,6 +554,7 @@ class AlimStok extends StatelessWidget {
  @override Widget build(BuildContext context){
  final stok=<String,double>{};
  for(final r in alimKayitlari()){final k='${r['urun']} — ${r['birim']}';stok[k]=(stok[k]??0)+(r['miktar'] as num).toDouble()*(r['iade']==true?-1:1);}
+ for(final r in verimKayitlari()){final k='${r['urun']} — ${r['birim']}';stok[k]=(stok[k]??0)-(r['miktar'] as num).toDouble()*(r['iade']==true?-1:1);}
  return Scaffold(appBar:AppBar(title:const Text('Stok / Kalan Ürünler')),body:ListView(children:[for(final e in stok.entries) ListTile(title:Text(e.key),trailing:Text(e.value.toString()))]));
  }
 }
