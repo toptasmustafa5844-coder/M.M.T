@@ -122,7 +122,7 @@ Widget anaKart(BuildContext context, String baslik, IconData ikon, Color renk) {
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
     ),
     onPressed: () => Navigator.push(context, MaterialPageRoute(
-      builder: (_) => baslik == anaBasliklar[0] ? const AlimFirmaIsimleri() : baslik == anaBasliklar[3] ? const AlimStok() : Scaffold(
+      builder: (_) => baslik == anaBasliklar[0] ? const AlimFirmaIsimleri() : baslik == anaBasliklar[1] ? const VerimFirmaIsimleri() : baslik == anaBasliklar[3] ? const AlimStok() : Scaffold(
         appBar: AppBar(title: Text(baslik)),
         body: const Center(child: Text('Bu bölüm henüz hazırlanıyor.')),
       ),
@@ -654,6 +654,228 @@ class _AlimOdemeGecmisState extends State<AlimOdemeGecmis>{
  ListTile(title:Text.rich(TextSpan(children:[TextSpan(text:odemeBakiye(widget.ad)<0?'Alacaklıyım: ':'Verecekliyim: '),TextSpan(text:tlYazi(odemeBakiye(widget.ad).abs()),style:TextStyle(fontSize:24,fontWeight:FontWeight.bold,color:odemeBakiye(widget.ad)<0?Colors.green:Colors.red))]))),
  for(int i=records.length-1;i>=0;i--)if(records[i]['firma']==widget.ad)ListTile(title:Text.rich(TextSpan(children:[TextSpan(text:tlYazi(records[i]['tutar'] as num),style:const TextStyle(fontSize:24,fontWeight:FontWeight.bold,color:Colors.green)),TextSpan(text:' — ${records[i]['yontem']}')])),subtitle:Text('${records[i]['tarih']}\n${records[i]['not']??''}'),trailing:Row(mainAxisSize:MainAxisSize.min,children:[IconButton(icon:const Icon(Icons.edit),onPressed:busy?null:()async{await Navigator.push(context,MaterialPageRoute(builder:(_)=>AlimOdeme(ad:widget.ad,index:i)));if(mounted)setState((){});}),IconButton(icon:const Icon(Icons.delete),onPressed:busy?null:()=>sil(i))]))]));}
 }
+
+class VerimFirmaIsimleri extends StatelessWidget {
+  const VerimFirmaIsimleri({super.key});
+  @override
+  Widget build(BuildContext context) {
+    final firmalar = (jsonDecode(tercihler.getString('verim_firmalari_v21') ?? '[]') as List)
+        .map((e) => Map<String,dynamic>.from(e as Map)).toList();
+    return Scaffold(
+      appBar: AppBar(title: const Text('Ürün Verdiğim Yerler')),
+      body: GridView.count(
+        padding: const EdgeInsets.all(12),
+        crossAxisCount: 2,
+        crossAxisSpacing: 8,
+        mainAxisSpacing: 8,
+        childAspectRatio: 2,
+        children: [
+          for (final firma in firmalar)
+            ElevatedButton(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: const [
+                  Color(0xFF1565C0), Color(0xFF218838), Color(0xFF7B1FA2),
+                  Color(0xFFB45309), Color(0xFFAD1457), Color(0xFF00796B),
+                  Color(0xFFC62828), Color(0xFF455A64),
+                ][firmalar.indexOf(firma) % 8],
+                foregroundColor: Colors.white,
+              ),
+              onPressed: () => Navigator.push(context, MaterialPageRoute(
+                builder: (_) => VerimFirmaMenu(ad: firma['Firma Adı'].toString(), firma: firma),
+              )),
+              child: Text(firma['Firma Adı'].toString(), textAlign: TextAlign.center),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class VerimFirmaMenu extends StatelessWidget {
+  final String ad;
+  final Map<String,dynamic> firma;
+  const VerimFirmaMenu({super.key, required this.ad, required this.firma});
+  @override
+  Widget build(BuildContext context) {
+    const basliklar = ['Ürün Ver', 'Geçmiş Verilmiş Ürünler', 'Tahsilat Yap', 'Geçmiş Tahsilat', 'Ürün İadesi', 'Hesap Özeti Alacak Verecek'];
+    const renkler = [Color(0xFF1565C0), Color(0xFF218838), Color(0xFFB45309), Color(0xFF7B1FA2), Color(0xFFC62828), Color(0xFF00796B)];
+    return Scaffold(
+      appBar: AppBar(title: Text(ad)),
+      body: GridView.count(
+        padding: const EdgeInsets.all(12),
+        crossAxisCount: 2,
+        crossAxisSpacing: 8,
+        mainAxisSpacing: 8,
+        childAspectRatio: 1.8,
+        children: [
+          for (int i = 0; i < basliklar.length; i++)
+            ElevatedButton(
+              style: ElevatedButton.styleFrom(backgroundColor: renkler[i], foregroundColor: Colors.white, padding: const EdgeInsets.all(8), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),
+              onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => i == 0 ? VerimKayit(firma: firma) : i == 1 ? VerimGecmis(ad: ad) : i == 2 ? VerimOdeme(ad: ad) : i == 3 ? VerimOdemeGecmis(ad: ad) : i == 4 ? VerimIade(ad: ad) : i == 5 ? VerimHesap(ad: ad) : Scaffold(appBar: AppBar(title: Text(basliklar[i])), body: const Center(child: Text('Bu bölüm henüz hazırlanıyor.'))))),
+              child: Text(basliklar[i], textAlign: TextAlign.center, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+List<Map<String,dynamic>> verimKayitlari() => (jsonDecode(tercihler.getString('verim_islemleri') ?? '[]') as List).map((e)=>Map<String,dynamic>.from(e as Map)).toList();
+double verimToplam(Map<String,dynamic> r) => (r['toplam'] as num).toDouble() * (r['iade']==true ? -1 : 1);
+class VerimKayit extends StatefulWidget {
+ final Map<String,dynamic> firma;
+ const VerimKayit({super.key,required this.firma});
+ @override State<VerimKayit> createState()=>_VerimKayitState();
+}
+class _VerimKayitState extends State<VerimKayit> {
+ int? secim;
+ final miktar=TextEditingController(), fiyat=TextEditingController();
+ final List<Map<String,dynamic>> liste=[];
+ bool busy=false;
+ double get toplam=>liste.fold(0.0,(s,e)=>s+verimToplam(e));
+ double? sayi(String s)=>double.tryParse(s.trim().replaceAll(',','.'));
+ @override void dispose(){miktar.dispose();fiyat.dispose();super.dispose();}
+ @override Widget build(BuildContext context){
+ final urunler=widget.firma['urunler'] as List? ?? [];
+ return Scaffold(appBar:AppBar(title:Text('${widget.firma['Firma Adı']} — Ürün Ver')),body:ListView(padding:const EdgeInsets.all(16),children:[
+ DropdownButtonFormField<int>(value:secim,isExpanded:true,decoration:const InputDecoration(labelText:'Ürün seç'),items:[for(int i=0;i<urunler.length;i++) DropdownMenuItem(value:i,child:Text('${urunler[i]['Ürün Adı']} — ${urunler[i]['Ölçü Birimi']}'))],onChanged:busy?null:(v)=>setState(()=>secim=v)),
+ TextField(controller:miktar,keyboardType:const TextInputType.numberWithOptions(decimal:true),decoration:const InputDecoration(labelText:'Miktar')),
+ TextField(controller:fiyat,inputFormatters: [TlGirisFormatter()],keyboardType:const TextInputType.numberWithOptions(decimal:true),decoration:const InputDecoration(labelText:'Birim fiyatı (TL)',hintText:'1.500,50')),
+ const SizedBox(height:12),
+ ElevatedButton(onPressed:busy?null:(){
+ final q=sayi(miktar.text),p=tlOku(fiyat.text);
+ if(secim==null||q==null||p==null||!q.isFinite||!p.isFinite||q<=0||p<=0||!(q*p).isFinite){ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Ürün, miktar ve fiyat girin.')));return;}
+ final u=urunler[secim!];
+ setState((){liste.add({'urun':u['Ürün Adı'],'birim':u['Ölçü Birimi'],'miktar':q,'fiyat':p,'toplam':q*p});miktar.clear();fiyat.clear();secim=null;});
+ },child:const Text('Listeye Ekle')),
+ for(int i=0;i<liste.length;i++) ListTile(title:Text(liste[i]['urun'].toString()),subtitle:Text('${liste[i]['miktar']} ${liste[i]['birim']}'),trailing:Row(mainAxisSize:MainAxisSize.min,children:[Text('${tlYazi(verimToplam(liste[i]))}'),IconButton(onPressed:busy?null:()=>setState(()=>liste.removeAt(i)),icon:const Icon(Icons.delete))])),
+ Text('Genel Toplam: ${tlYazi(toplam)}',style:const TextStyle(fontSize:22,fontWeight:FontWeight.bold)),
+ ElevatedButton(onPressed:busy||liste.isEmpty?null:() async {
+ setState(()=>busy=true);
+ try{
+ final kayitlar=verimKayitlari();
+ final tarih=DateTime.now().toIso8601String();
+ kayitlar.addAll(liste.map((e)=>{...e,'firma':widget.firma['Firma Adı'],'tarih':tarih}));
+ if(!await tercihler.setString('verim_islemleri',jsonEncode(kayitlar)))throw Exception('Kayıt başarısız');
+ if(!mounted)return;
+ setState((){liste.clear();secim=null;miktar.clear();fiyat.clear();});
+ ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Kayıt başarılı')));
+ }catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('Kayıt başarısız: $e')));}
+ finally{if(mounted)setState(()=>busy=false);}
+ },child:const Text('Kaydet'))
+ ]));
+ }
+}
+class VerimGecmis extends StatelessWidget {
+ final String ad;
+ const VerimGecmis({super.key,required this.ad});
+ @override Widget build(BuildContext context)=>Scaffold(appBar:AppBar(title:const Text('Geçmiş Verilmiş Ürünler')),body:ListView(children:[for(final r in verimKayitlari().reversed.where((r)=>r['firma']==ad)) ListTile(title:Text(r['iade']==true ? 'İade — ${r['urun']}' : r['urun'].toString(),style:TextStyle(color:r['iade']==true?Colors.red:null)),subtitle:Text('${r['miktar']} ${r['birim']} — ${r['tarih']}'),trailing:Text('${tlYazi(verimToplam(r))}',style:const TextStyle(fontSize:24,fontWeight:FontWeight.bold,color:Colors.green)))]));
+}
+class VerimHesap extends StatelessWidget {
+ final String ad;
+ const VerimHesap({super.key,required this.ad});
+ @override Widget build(BuildContext context){
+ final borc=verimOdemeBakiye(ad);
+ return Scaffold(appBar:AppBar(title:const Text('Hesap Özeti')),body:ListView(children:[ListTile(title:const Text('Alacaklıyım'),trailing:Text('${tlYazi(borc>0?borc:0.0)}',style:const TextStyle(fontSize:24,fontWeight:FontWeight.bold,color:Colors.green))),ListTile(title:const Text('Verecekliyim'),trailing:Text('${tlYazi(borc<0?-borc:0.0)}',style:const TextStyle(fontSize:24,fontWeight:FontWeight.bold,color:Colors.red)))]));
+ }
+}
+class VerimIade extends StatefulWidget {
+ final String ad;
+ const VerimIade({super.key,required this.ad});
+ @override State<VerimIade> createState()=>_VerimIadeState();
+}
+class _VerimIadeState extends State<VerimIade>{
+ bool busy=false;
+ Future<void> duzenle(int index, {required bool yeni}) async {
+ if(busy)return;
+ final records=verimKayitlari();
+ final r=records[index];
+ final q=TextEditingController(text:yeni?'':r['miktar'].toString());
+ final p=TextEditingController(text:tlYazi(r['fiyat'] as num, ek:false));
+ String? hata;
+ final result=await showDialog<Map<String,dynamic>>(context:context,builder:(ctx)=>StatefulBuilder(builder:(ctx,ss)=>AlertDialog(title:Text(yeni?'Ürün İadesi':'İade Düzenle'),content:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,children:[
+ Text('${r['urun']} — ${r['birim']}'),
+ TextField(controller:q,keyboardType:const TextInputType.numberWithOptions(decimal:true),decoration:const InputDecoration(labelText:'İade miktarı')),
+ TextField(controller:p,inputFormatters: [TlGirisFormatter()],keyboardType:const TextInputType.numberWithOptions(decimal:true),decoration:const InputDecoration(labelText:'Birim fiyatı (TL)',hintText:'1.500,50')),
+ if(hata!=null)Text(hata!,style:const TextStyle(color:Colors.red))
+ ])),actions:[TextButton(onPressed:()=>Navigator.pop(ctx),child:const Text('Vazgeç')),TextButton(onPressed:(){
+ final a=double.tryParse(q.text.replaceAll(',','.')),b=tlOku(p.text);
+ if(a==null||b==null||!a.isFinite||!b.isFinite||a<=0||b<=0||!(a*b).isFinite){ss(()=>hata='Geçerli miktar ve fiyat girin.');return;}
+ double kalan=0;
+ for(int j=0;j<records.length;j++){final x=records[j];if(!yeni&&j==index)continue;if(x['firma']==widget.ad&&x['urun']==r['urun']&&x['birim']==r['birim'])kalan+=(x['miktar'] as num).toDouble()*(x['iade']==true?-1:1);}
+ if(a>kalan+0.0000001){ss(()=>hata='İade miktarı kalan satış miktarını aşamaz.');return;}
+ Navigator.pop(ctx,<String,dynamic>{...r,'iade':true,'miktar':a,'fiyat':b,'toplam':a*b,'tarih':yeni?DateTime.now().toIso8601String():r['tarih'],'duzenleme':DateTime.now().toIso8601String()});
+ },child:const Text('Kaydet'))])));
+ if(!mounted||result==null)return;
+ setState(()=>busy=true);
+ try{if(yeni){records.add(result);}else{records[index]=result;}
+ if(!await tercihler.setString('verim_islemleri',jsonEncode(records)))throw Exception('Kayıt başarısız');
+ if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('İade kaydedildi')));
+ }catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('Kayıt başarısız: $e')));}
+ finally{if(mounted)setState(()=>busy=false);}
+ }
+ @override Widget build(BuildContext context){
+ final records=verimKayitlari();
+ return Scaffold(appBar:AppBar(title:const Text('Ürün İadesi')),body:ListView(children:[
+ const ListTile(title:Text('İade edilecek satış kaydını seçin')),
+ for(int i=0;i<records.length;i++)if(records[i]['firma']==widget.ad&&records[i]['iade']!=true)ListTile(title:Text(records[i]['urun'].toString()),subtitle:Text('${records[i]['miktar']} ${records[i]['birim']} — ${records[i]['tarih']}'),trailing:TextButton(onPressed:busy?null:()=>duzenle(i,yeni:true),child:const Text('İade Et'))),
+ const Divider(),const ListTile(title:Text('Geçmiş İadeler')),
+ for(int i=0;i<records.length;i++)if(records[i]['firma']==widget.ad&&records[i]['iade']==true)ListTile(title:Text(records[i]['urun'].toString(),style:const TextStyle(color:Colors.red)),subtitle:Text('${records[i]['miktar']} ${records[i]['birim']} — ${tlYazi(verimToplam(records[i]))}'),trailing:IconButton(onPressed:busy?null:()=>duzenle(i,yeni:false),icon:const Icon(Icons.edit)))
+ ]));
+ }
+}
+
+List<Map<String,dynamic>> verimOdemeler()=> (jsonDecode(tercihler.getString('verim_verimOdemeler')??'[]') as List).map((e)=>Map<String,dynamic>.from(e as Map)).toList();
+double verimOdemeBakiye(String ad)=>verimKayitlari().where((r)=>r['firma']==ad).fold<double>(0,(s,r)=>s+verimToplam(r))-verimOdemeler().where((r)=>r['firma']==ad).fold<double>(0,(s,r)=>s+(r['tutar'] as num).toDouble());
+String verimOdemeBakiyeYazi(double b)=>'${b>0?'Alacaklıyım':'Verecekliyim'}: ${tlYazi(b.abs())}';
+class VerimOdeme extends StatefulWidget {
+ final String ad; final int? index;
+ const VerimOdeme({super.key,required this.ad,this.index});
+ @override State<VerimOdeme> createState()=>_VerimOdemeState();
+}
+class _VerimOdemeState extends State<VerimOdeme>{
+ final tutar=TextEditingController(), not=TextEditingController();
+ String yontem='Nakit'; bool busy=false; late String tarih; double eski=0;
+ @override void initState(){super.initState(); tarih=DateTime.now().toIso8601String(); if(widget.index!=null){final r=verimOdemeler()[widget.index!]; eski=(r['tutar'] as num).toDouble();tutar.text=tlYazi(eski, ek:false);not.text=r['not']?.toString()??'';yontem=r['yontem'].toString();tarih=r['tarih'].toString();}}
+ @override void dispose(){tutar.dispose();not.dispose();super.dispose();}
+ double? get miktar=>tlOku(tutar.text);
+ Future<void> kaydet() async {
+ if(busy)return; final v=miktar;
+ if(v==null||!v.isFinite||v<0.01||v>1000000000000){ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Geçerli tutar girin.')));return;}
+ setState(()=>busy=true);
+ try{final records=verimOdemeler();final r=<String,dynamic>{'firma':widget.ad,'tutar':(v*100).round()/100,'yontem':yontem,'not':not.text.trim(),'tarih':widget.index==null?DateTime.now().toIso8601String():tarih};
+ if(widget.index==null){records.add(r);}else{records[widget.index!]=r;}
+ if(!await tercihler.setString('verim_verimOdemeler',jsonEncode(records)))throw Exception('Kayıt başarısız');
+ if(mounted)Navigator.pop(context,true);
+ }catch(e){if(mounted){setState(()=>busy=false);ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('Kayıt başarısız: $e')));}}
+ }
+ @override Widget build(BuildContext context){final b=verimOdemeBakiye(widget.ad);final v=miktar;final preview=v!=null&&v.isFinite&&v>0&&v<=1000000000000?(v*100).round()/100:0.0;
+ return Scaffold(appBar:AppBar(title:Text(widget.index==null?'Tahsilat Yap':'Tahsilat Düzenle')),body:ListView(padding:const EdgeInsets.all(16),children:[
+ Text(widget.ad),Text(tarih.replaceFirst('T',' ').split('.').first),Text(verimOdemeBakiyeYazi(b),style:const TextStyle(fontSize:22)),
+ TextField(controller:tutar,inputFormatters: [TlGirisFormatter()],enabled:!busy,keyboardType:const TextInputType.numberWithOptions(decimal:true),decoration:const InputDecoration(labelText:'Tahsilat tutarı (TL)',hintText:'1.500,50'),onChanged:(_)=>setState((){})),
+ DropdownButtonFormField<String>(value:yontem,decoration:const InputDecoration(labelText:'Ödeme şekli'),items:['Nakit','Kart','Havale / EFT'].map((e)=>DropdownMenuItem(value:e,child:Text(e))).toList(),onChanged:busy?null:(v)=>setState(()=>yontem=v!)),
+ TextField(controller:not,enabled:!busy,decoration:const InputDecoration(labelText:'Açıklama (isteğe bağlı)')),
+ const SizedBox(height:16),Text('İşlem sonrası — ${verimOdemeBakiyeYazi(b+eski-preview)}'),ElevatedButton(onPressed:busy?null:kaydet,child:const Text('Kaydet'))]));}
+}
+class VerimOdemeGecmis extends StatefulWidget {
+ final String ad; const VerimOdemeGecmis({super.key,required this.ad});
+ @override State<VerimOdemeGecmis> createState()=>_VerimOdemeGecmisState();
+}
+class _VerimOdemeGecmisState extends State<VerimOdemeGecmis>{
+ bool busy=false;
+ Future<void> sil(int i) async {
+ if(busy)return;setState(()=>busy=true);
+ try{final yes=await showDialog<bool>(context:context,builder:(ctx)=>AlertDialog(title:const Text('Tahsilat silinsin mi?'),actions:[TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('Vazgeç')),TextButton(onPressed:()=>Navigator.pop(ctx,true),child:const Text('Sil'))]));
+ if(yes!=true||!mounted)return;final records=verimOdemeler();records.removeAt(i);
+ if(!await tercihler.setString('verim_verimOdemeler',jsonEncode(records)))throw Exception('Silinemedi');
+ }catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('$e')));}
+ finally{if(mounted)setState(()=>busy=false);}
+ }
+ @override Widget build(BuildContext context){final records=verimOdemeler();return Scaffold(appBar:AppBar(title:const Text('Geçmiş Tahsilat')),body:ListView(children:[
+ ListTile(title:Text.rich(TextSpan(children:[TextSpan(text:verimOdemeBakiye(widget.ad)>0?'Alacaklıyım: ':'Verecekliyim: '),TextSpan(text:tlYazi(verimOdemeBakiye(widget.ad).abs()),style:TextStyle(fontSize:24,fontWeight:FontWeight.bold,color:verimOdemeBakiye(widget.ad)>0?Colors.green:Colors.red))]))),
+ for(int i=records.length-1;i>=0;i--)if(records[i]['firma']==widget.ad)ListTile(title:Text.rich(TextSpan(children:[TextSpan(text:tlYazi(records[i]['tutar'] as num),style:const TextStyle(fontSize:24,fontWeight:FontWeight.bold,color:Colors.green)),TextSpan(text:' — ${records[i]['yontem']}')])),subtitle:Text('${records[i]['tarih']}\n${records[i]['not']??''}'),trailing:Row(mainAxisSize:MainAxisSize.min,children:[IconButton(icon:const Icon(Icons.edit),onPressed:busy?null:()async{await Navigator.push(context,MaterialPageRoute(builder:(_)=>VerimOdeme(ad:widget.ad,index:i)));if(mounted)setState((){});}),IconButton(icon:const Icon(Icons.delete),onPressed:busy?null:()=>sil(i))]))]));}
+}
+
 
 Future<void> mmtSifirla(BuildContext context) async {
   final secim = await showDialog<bool>(
