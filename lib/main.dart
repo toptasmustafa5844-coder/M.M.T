@@ -197,18 +197,58 @@ class GenelAyarlar extends StatelessWidget {
         ),
       );
       if (approved != true) return;
-      await for (final event in OtaUpdate().execute(
-        asset['browser_download_url'] as String,
-        destinationFilename: 'mmt-update.apk',
-      )) {
-        if (event.status == OtaStatus.DOWNLOADING) {
-          messenger.hideCurrentSnackBar();
-          mesaj('İndiriliyor: %${event.value}');
-        } else if (event.status == OtaStatus.INSTALLING) {
-          mesaj('Android yükleme ekranını onaylayın.');
-        } else {
-          mesaj('Güncelleme: ${event.status.name}');
+      if (!context.mounted) return;
+      final progress = ValueNotifier<double>(0);
+      final installing = ValueNotifier<bool>(false);
+      final navigator = Navigator.of(context, rootNavigator: true);
+      final route = DialogRoute<void>(
+        context: context,
+        barrierDismissible: false,
+        builder: (_) => PopScope(
+          canPop: false,
+          child: AlertDialog(
+            title: const Text('Güncelleme'),
+            content: ValueListenableBuilder<bool>(
+              valueListenable: installing,
+              builder: (_, ready, __) => ValueListenableBuilder<double>(
+                valueListenable: progress,
+                builder: (_, value, __) => Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text('%${(value * 100).round()}', style: const TextStyle(fontSize: 32, fontWeight: FontWeight.bold)),
+                    const SizedBox(height: 16),
+                    LinearProgressIndicator(value: value),
+                    const SizedBox(height: 12),
+                    Text(ready ? 'Android yükleme ekranını onaylayın.' : 'Güncelleme indiriliyor...'),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      navigator.push(route);
+      try {
+        await for (final event in OtaUpdate().execute(
+          asset['browser_download_url'] as String,
+          destinationFilename: 'mmt-update.apk',
+        )) {
+          if (event.status == OtaStatus.DOWNLOADING) {
+            progress.value = ((double.tryParse(event.value ?? '') ?? 0) / 100).clamp(0.0, 1.0).toDouble();
+          } else if (event.status == OtaStatus.INSTALLING) {
+            progress.value = 1;
+            installing.value = true;
+            mesaj('Android yükleme ekranını onaylayın.');
+            break;
+          } else {
+            throw Exception(event.status.name);
+          }
         }
+      } finally {
+        if (route.isActive) navigator.removeRoute(route);
+        await route.completed;
+        progress.dispose();
+        installing.dispose();
       }
     } catch (e) {
       mesaj('Güncelleme başarısız: $e');
