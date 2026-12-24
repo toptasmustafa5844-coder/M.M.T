@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'dart:typed_data';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
@@ -508,7 +509,7 @@ class _AlimKayitState extends State<AlimKayit> {
  return Scaffold(appBar:AppBar(title:Text('${widget.firma['Firma Adı']} — Ürün Al')),body:ListView(padding:const EdgeInsets.all(16),children:[
  DropdownButtonFormField<int>(value:secim,isExpanded:true,decoration:const InputDecoration(labelText:'Ürün seç'),items:[for(int i=0;i<urunler.length;i++) DropdownMenuItem(value:i,child:Text('${urunler[i]['Ürün Adı']} — ${urunler[i]['Ölçü Birimi']}'))],onChanged:busy?null:(v)=>setState(()=>secim=v)),
  TextField(controller:miktar,keyboardType:const TextInputType.numberWithOptions(decimal:true),decoration:const InputDecoration(labelText:'Miktar')),
- TextField(controller:fiyat,keyboardType:const TextInputType.numberWithOptions(decimal:true),decoration:const InputDecoration(labelText:'Birim fiyatı (TL)',hintText:'1.500,50')),
+ TextField(controller:fiyat,inputFormatters: [TlGirisFormatter()],keyboardType:const TextInputType.numberWithOptions(decimal:true),decoration:const InputDecoration(labelText:'Birim fiyatı (TL)',hintText:'1.500,50')),
  const SizedBox(height:12),
  ElevatedButton(onPressed:busy?null:(){
  final q=sayi(miktar.text),p=tlOku(fiyat.text);
@@ -573,7 +574,7 @@ class _AlimIadeState extends State<AlimIade>{
  final result=await showDialog<Map<String,dynamic>>(context:context,builder:(ctx)=>StatefulBuilder(builder:(ctx,ss)=>AlertDialog(title:Text(yeni?'Ürün İadesi':'İade Düzenle'),content:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,children:[
  Text('${r['urun']} — ${r['birim']}'),
  TextField(controller:q,keyboardType:const TextInputType.numberWithOptions(decimal:true),decoration:const InputDecoration(labelText:'İade miktarı')),
- TextField(controller:p,keyboardType:const TextInputType.numberWithOptions(decimal:true),decoration:const InputDecoration(labelText:'Birim fiyatı (TL)',hintText:'1.500,50')),
+ TextField(controller:p,inputFormatters: [TlGirisFormatter()],keyboardType:const TextInputType.numberWithOptions(decimal:true),decoration:const InputDecoration(labelText:'Birim fiyatı (TL)',hintText:'1.500,50')),
  if(hata!=null)Text(hata!,style:const TextStyle(color:Colors.red))
  ])),actions:[TextButton(onPressed:()=>Navigator.pop(ctx),child:const Text('Vazgeç')),TextButton(onPressed:(){
  final a=double.tryParse(q.text.replaceAll(',','.')),b=tlOku(p.text);
@@ -629,7 +630,7 @@ class _AlimOdemeState extends State<AlimOdeme>{
  @override Widget build(BuildContext context){final b=odemeBakiye(widget.ad);final v=miktar;final preview=v!=null&&v.isFinite&&v>0&&v<=1000000000000?(v*100).round()/100:0.0;
  return Scaffold(appBar:AppBar(title:Text(widget.index==null?'Tahsilat Yap':'Tahsilat Düzenle')),body:ListView(padding:const EdgeInsets.all(16),children:[
  Text(widget.ad),Text(tarih.replaceFirst('T',' ').split('.').first),Text(odemeBakiyeYazi(b),style:const TextStyle(fontSize:22)),
- TextField(controller:tutar,enabled:!busy,keyboardType:const TextInputType.numberWithOptions(decimal:true),decoration:const InputDecoration(labelText:'Tahsilat tutarı (TL)',hintText:'1.500,50'),onChanged:(_)=>setState((){})),
+ TextField(controller:tutar,inputFormatters: [TlGirisFormatter()],enabled:!busy,keyboardType:const TextInputType.numberWithOptions(decimal:true),decoration:const InputDecoration(labelText:'Tahsilat tutarı (TL)',hintText:'1.500,50'),onChanged:(_)=>setState((){})),
  DropdownButtonFormField<String>(value:yontem,decoration:const InputDecoration(labelText:'Ödeme şekli'),items:['Nakit','Kart','Havale / EFT'].map((e)=>DropdownMenuItem(value:e,child:Text(e))).toList(),onChanged:busy?null:(v)=>setState(()=>yontem=v!)),
  TextField(controller:not,enabled:!busy,decoration:const InputDecoration(labelText:'Açıklama (isteğe bağlı)')),
  const SizedBox(height:16),Text('İşlem sonrası — ${odemeBakiyeYazi(b+eski-preview)}'),ElevatedButton(onPressed:busy?null:kaydet,child:const Text('Kaydet'))]));}
@@ -719,4 +720,33 @@ double? tlOku(String metin) {
   final s = metin.trim();
   if (!RegExp(r'^(?:[0-9]+|[0-9]{1,3}(?:\.[0-9]{3})+)(?:,[0-9]{1,2})?$').hasMatch(s)) return null;
   return double.tryParse(s.replaceAll('.', '').replaceAll(',', '.'));
+}
+
+class TlGirisFormatter extends TextInputFormatter {
+  @override
+  TextEditingValue formatEditUpdate(TextEditingValue oldValue, TextEditingValue newValue) {
+    if (!newValue.composing.isCollapsed) return newValue;
+    var raw = newValue.text.replaceAll('.', '');
+    if (!RegExp(r'^[0-9]*(?:,[0-9]{0,2})?$').hasMatch(raw)) return oldValue;
+    if (raw.startsWith(',')) raw = '0' + raw;
+    final parts = raw.split(',');
+    final whole = parts[0];
+    final out = StringBuffer();
+    for (var i = 0; i < whole.length; i++) {
+      if (i > 0 && (whole.length - i) % 3 == 0) out.write('.');
+      out.write(whole[i]);
+    }
+    if (parts.length > 1) out.write(',' + parts[1]);
+    final formatted = out.toString();
+    final offset = newValue.selection.extentOffset.clamp(0, newValue.text.length).toInt();
+    final count = newValue.text.substring(0, offset).replaceAll('.', '').length;
+    var cursor = 0;
+    var seen = 0;
+    while (cursor < formatted.length && seen < count) {
+      if (formatted[cursor] != '.') seen++;
+      cursor++;
+    }
+    if (offset == newValue.text.length) cursor = formatted.length;
+    return TextEditingValue(text: formatted, selection: TextSelection.collapsed(offset: cursor));
+  }
 }
