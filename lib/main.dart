@@ -324,7 +324,7 @@ class GenelAyarlar extends StatelessWidget {
 // MMT
 
 const firmaAlanlari = ['Firma Adı','Yetkili Kişi','Yetkili Kişi Numarası','Firmanın Bulunduğu Adres','Vergi Dairesi','Vergi Numarası'];
-const urunAlanlari = ['Ürün Adı','Ölçü Birimi','Alış Birim Fiyatı','KDV Oranı','Ürün Açıklaması'];
+const urunAlanlari = ['Ürün Adı','Ölçü Birimi','KDV Oranı','Ürün Açıklaması'];
 
 Future<bool> silOnay(BuildContext context) async => await showDialog<bool>(context: context, builder: (c) => AlertDialog(title: const Text('Kayıt silinsin mi?'), actions: [TextButton(onPressed: () => Navigator.pop(c,false), child: const Text('Vazgeç')), TextButton(onPressed: () => Navigator.pop(c,true), child: const Text('Sil'))])) ?? false;
 
@@ -481,7 +481,7 @@ class AlimFirmaMenu extends StatelessWidget {
           for (int i = 0; i < basliklar.length; i++)
             ElevatedButton(
               style: ElevatedButton.styleFrom(backgroundColor: renkler[i], foregroundColor: Colors.white, padding: const EdgeInsets.all(8), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),
-              onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => Scaffold(appBar: AppBar(title: Text(basliklar[i])), body: i == 0 ? ListView(children: [for (final u in (firma['urunler'] as List? ?? [])) ListTile(title: Text(u['Ürün Adı'].toString()), subtitle: Text(u['Ölçü Birimi']?.toString() ?? ''), trailing: Text(u['Alış Birim Fiyatı']?.toString() ?? ''))]) : const Center(child: Text('Bu bölüm henüz hazırlanıyor.'))))),
+              onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => Scaffold(appBar: AppBar(title: Text(basliklar[i])), body: i == 0 ? ListView(children: [for (final u in (firma['urunler'] as List? ?? [])) ListTile(title: Text(u['Ürün Adı'].toString()), subtitle: Text(u['Ölçü Birimi']?.toString() ?? ''))]) : const Center(child: Text('Bu bölüm henüz hazırlanıyor.'))))),
               child: Text(basliklar[i], textAlign: TextAlign.center, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
             ),
         ],
