@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -308,12 +310,8 @@ class GenelAyarlar extends StatelessWidget {
             const SizedBox(width: 8),
             Expanded(child: renkliButon('Ürün Verilen Yeri Tanımla', Icons.store, Colors.green, () => Navigator.push(context, MaterialPageRoute(builder: (_) => const FirmaListesi(alim: false))))),
           ]),
-          Row(children: [
-            Expanded(child: renkliButon('Güncelle', Icons.refresh, Colors.blue, () => guncelle(context))),
-            const SizedBox(width: 8),
-            Expanded(child: renkliButon('Yedekle', Icons.backup, Colors.orange, () => bilgi(context, 'Yedekleme'))),
-          ]),
-          renkliButon('Sıfırla', Icons.restart_alt, Colors.red, () => bilgi(context, 'Sıfırla')),
+          renkliButon('Güncelle', Icons.refresh, Colors.blue, () => guncelle(context)),
+          renkliButon('Sıfırla', Icons.restart_alt, Colors.red, () => mmtSifirla(context)),
         ],
       ),
       bottomNavigationBar: altYazi(),
@@ -653,4 +651,53 @@ class _AlimOdemeGecmisState extends State<AlimOdemeGecmis>{
  @override Widget build(BuildContext context){final records=odemeler();return Scaffold(appBar:AppBar(title:const Text('Geçmiş Tahsilat')),body:ListView(children:[
  ListTile(title:Text(odemeBakiyeYazi(odemeBakiye(widget.ad)))),
  for(int i=records.length-1;i>=0;i--)if(records[i]['firma']==widget.ad)ListTile(title:Text('${(records[i]['tutar'] as num).toStringAsFixed(2)} ₺ — ${records[i]['yontem']}'),subtitle:Text('${records[i]['tarih']}\n${records[i]['not']??''}'),trailing:Row(mainAxisSize:MainAxisSize.min,children:[IconButton(icon:const Icon(Icons.edit),onPressed:busy?null:()async{await Navigator.push(context,MaterialPageRoute(builder:(_)=>AlimOdeme(ad:widget.ad,index:i)));if(mounted)setState((){});}),IconButton(icon:const Icon(Icons.delete),onPressed:busy?null:()=>sil(i))]))]));}
+}
+
+Future<void> mmtSifirla(BuildContext context) async {
+  final secim = await showDialog<bool>(
+    context: context,
+    builder: (c) => AlertDialog(
+      title: const Text('Sıfırlama'),
+      content: const Text('Firma, ürün, alım, ödeme ve diğer kayıtlar silinecektir. Bu işlem geri alınamaz.'),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(c), child: const Text('Vazgeç')),
+        TextButton(onPressed: () => Navigator.pop(c, true), child: const Text('Veri Yedekle ve Sıfırla')),
+        TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Yedeklemeden Sıfırla', style: TextStyle(color: Colors.red))),
+      ],
+    ),
+  );
+  if (secim == null || !context.mounted) return;
+  final onay = await showDialog<bool>(
+    context: context,
+    builder: (c) => AlertDialog(
+      title: const Text('Son Onay'),
+      content: const Text('Tüm işlem ve tanım kayıtları silinsin mi?'),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Vazgeç')),
+        TextButton(onPressed: () => Navigator.pop(c, true), child: const Text('Evet, Sıfırla')),
+      ],
+    ),
+  );
+  if (onay != true || !context.mounted) return;
+  try {
+    final keys = tercihler.getKeys().where((k) => !k.startsWith('home_visible_')).toList();
+    if (secim) {
+      final data = {for (final k in keys) k: tercihler.get(k)};
+      final bytes = Uint8List.fromList(utf8.encode(jsonEncode({'format': 'MMT-1', 'date': DateTime.now().toIso8601String(), 'data': data})));
+      final path = await FilePicker.platform.saveFile(
+        dialogTitle: 'MMT yedeğini kaydet',
+        fileName: 'MMT-yedek-${DateTime.now().millisecondsSinceEpoch}.json',
+        bytes: bytes,
+      );
+      if (path == null) return;
+    }
+    for (final k in keys) {
+      if (!await tercihler.remove(k)) throw Exception('Kayıt silinemedi');
+    }
+    if (!context.mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Sıfırlama tamamlandı')));
+  } catch (e) {
+    if (!context.mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('İşlem tamamlanamadı: $e')));
+  }
 }
