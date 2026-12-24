@@ -481,7 +481,7 @@ class AlimFirmaMenu extends StatelessWidget {
           for (int i = 0; i < basliklar.length; i++)
             ElevatedButton(
               style: ElevatedButton.styleFrom(backgroundColor: renkler[i], foregroundColor: Colors.white, padding: const EdgeInsets.all(8), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),
-              onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => i == 0 ? AlimKayit(firma: firma) : i == 1 ? AlimGecmis(ad: ad) : i == 4 ? AlimIade(ad: ad) : i == 5 ? AlimHesap(ad: ad) : Scaffold(appBar: AppBar(title: Text(basliklar[i])), body: const Center(child: Text('Bu bölüm henüz hazırlanıyor.'))))),
+              onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => i == 0 ? AlimKayit(firma: firma) : i == 1 ? AlimGecmis(ad: ad) : i == 2 ? AlimOdeme(ad: ad) : i == 3 ? AlimOdemeGecmis(ad: ad) : i == 4 ? AlimIade(ad: ad) : i == 5 ? AlimHesap(ad: ad) : Scaffold(appBar: AppBar(title: Text(basliklar[i])), body: const Center(child: Text('Bu bölüm henüz hazırlanıyor.'))))),
               child: Text(basliklar[i], textAlign: TextAlign.center, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
             ),
         ],
@@ -545,8 +545,8 @@ class AlimHesap extends StatelessWidget {
  final String ad;
  const AlimHesap({super.key,required this.ad});
  @override Widget build(BuildContext context){
- final borc=alimKayitlari().where((r)=>r['firma']==ad).fold(0.0,(s,r)=>s+alimToplam(r));
- return Scaffold(appBar:AppBar(title:const Text('Hesap Özeti')),body:ListView(children:[const ListTile(title:Text('Alacak'),trailing:Text('0,00 ₺')),ListTile(title:const Text('Verecek'),trailing:Text('${borc.toStringAsFixed(2)} ₺'))]));
+ final borc=odemeBakiye(ad);
+ return Scaffold(appBar:AppBar(title:const Text('Hesap Özeti')),body:ListView(children:[ListTile(title:const Text('Alacak'),trailing:Text('${(borc<0?-borc:0.0).toStringAsFixed(2)} ₺')),ListTile(title:const Text('Verecek'),trailing:Text('${(borc>0?borc:0.0).toStringAsFixed(2)} ₺'))]));
  }
 }
 class AlimStok extends StatelessWidget {
@@ -602,4 +602,55 @@ class _AlimIadeState extends State<AlimIade>{
  for(int i=0;i<records.length;i++)if(records[i]['firma']==widget.ad&&records[i]['iade']==true)ListTile(title:Text(records[i]['urun'].toString(),style:const TextStyle(color:Colors.red)),subtitle:Text('${records[i]['miktar']} ${records[i]['birim']} — ${alimToplam(records[i]).toStringAsFixed(2)} ₺'),trailing:IconButton(onPressed:busy?null:()=>duzenle(i,yeni:false),icon:const Icon(Icons.edit)))
  ]));
  }
+}
+
+List<Map<String,dynamic>> odemeler()=> (jsonDecode(tercihler.getString('alim_odemeler')??'[]') as List).map((e)=>Map<String,dynamic>.from(e as Map)).toList();
+double odemeBakiye(String ad)=>alimKayitlari().where((r)=>r['firma']==ad).fold<double>(0,(s,r)=>s+alimToplam(r))-odemeler().where((r)=>r['firma']==ad).fold<double>(0,(s,r)=>s+(r['tutar'] as num).toDouble());
+String odemeBakiyeYazi(double b)=>'${b<0?'Alacak':'Verecek'}: ${b.abs().toStringAsFixed(2)} ₺';
+class AlimOdeme extends StatefulWidget {
+ final String ad; final int? index;
+ const AlimOdeme({super.key,required this.ad,this.index});
+ @override State<AlimOdeme> createState()=>_AlimOdemeState();
+}
+class _AlimOdemeState extends State<AlimOdeme>{
+ final tutar=TextEditingController(), not=TextEditingController();
+ String yontem='Nakit'; bool busy=false; late String tarih; double eski=0;
+ @override void initState(){super.initState(); tarih=DateTime.now().toIso8601String(); if(widget.index!=null){final r=odemeler()[widget.index!]; eski=(r['tutar'] as num).toDouble();tutar.text=eski.toStringAsFixed(2);not.text=r['not']?.toString()??'';yontem=r['yontem'].toString();tarih=r['tarih'].toString();}}
+ @override void dispose(){tutar.dispose();not.dispose();super.dispose();}
+ double? get miktar=>double.tryParse(tutar.text.trim().replaceAll(',','.'));
+ Future<void> kaydet() async {
+ if(busy)return; final v=miktar;
+ if(v==null||!v.isFinite||v<0.01||v>1000000000000){ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Geçerli tutar girin.')));return;}
+ setState(()=>busy=true);
+ try{final records=odemeler();final r=<String,dynamic>{'firma':widget.ad,'tutar':(v*100).round()/100,'yontem':yontem,'not':not.text.trim(),'tarih':widget.index==null?DateTime.now().toIso8601String():tarih};
+ if(widget.index==null){records.add(r);}else{records[widget.index!]=r;}
+ if(!await tercihler.setString('alim_odemeler',jsonEncode(records)))throw Exception('Kayıt başarısız');
+ if(mounted)Navigator.pop(context,true);
+ }catch(e){if(mounted){setState(()=>busy=false);ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('Kayıt başarısız: $e')));}}
+ }
+ @override Widget build(BuildContext context){final b=odemeBakiye(widget.ad);final v=miktar;final preview=v!=null&&v.isFinite&&v>0&&v<=1000000000000?(v*100).round()/100:0.0;
+ return Scaffold(appBar:AppBar(title:Text(widget.index==null?'Tahsilat Yap':'Tahsilat Düzenle')),body:ListView(padding:const EdgeInsets.all(16),children:[
+ Text(widget.ad),Text(tarih.replaceFirst('T',' ').split('.').first),Text(odemeBakiyeYazi(b),style:const TextStyle(fontSize:22)),
+ TextField(controller:tutar,enabled:!busy,keyboardType:const TextInputType.numberWithOptions(decimal:true),decoration:const InputDecoration(labelText:'Tahsilat tutarı (₺)'),onChanged:(_)=>setState((){})),
+ DropdownButtonFormField<String>(value:yontem,decoration:const InputDecoration(labelText:'Ödeme şekli'),items:['Nakit','Kart','Havale / EFT'].map((e)=>DropdownMenuItem(value:e,child:Text(e))).toList(),onChanged:busy?null:(v)=>setState(()=>yontem=v!)),
+ TextField(controller:not,enabled:!busy,decoration:const InputDecoration(labelText:'Açıklama (isteğe bağlı)')),
+ const SizedBox(height:16),Text('İşlem sonrası — ${odemeBakiyeYazi(b+eski-preview)}'),ElevatedButton(onPressed:busy?null:kaydet,child:const Text('Kaydet'))]));}
+}
+class AlimOdemeGecmis extends StatefulWidget {
+ final String ad; const AlimOdemeGecmis({super.key,required this.ad});
+ @override State<AlimOdemeGecmis> createState()=>_AlimOdemeGecmisState();
+}
+class _AlimOdemeGecmisState extends State<AlimOdemeGecmis>{
+ bool busy=false;
+ Future<void> sil(int i) async {
+ if(busy)return;setState(()=>busy=true);
+ try{final yes=await showDialog<bool>(context:context,builder:(ctx)=>AlertDialog(title:const Text('Tahsilat silinsin mi?'),actions:[TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('Vazgeç')),TextButton(onPressed:()=>Navigator.pop(ctx,true),child:const Text('Sil'))]));
+ if(yes!=true||!mounted)return;final records=odemeler();records.removeAt(i);
+ if(!await tercihler.setString('alim_odemeler',jsonEncode(records)))throw Exception('Silinemedi');
+ }catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('$e')));}
+ finally{if(mounted)setState(()=>busy=false);}
+ }
+ @override Widget build(BuildContext context){final records=odemeler();return Scaffold(appBar:AppBar(title:const Text('Geçmiş Tahsilat')),body:ListView(children:[
+ ListTile(title:Text(odemeBakiyeYazi(odemeBakiye(widget.ad)))),
+ for(int i=records.length-1;i>=0;i--)if(records[i]['firma']==widget.ad)ListTile(title:Text('${(records[i]['tutar'] as num).toStringAsFixed(2)} ₺ — ${records[i]['yontem']}'),subtitle:Text('${records[i]['tarih']}\n${records[i]['not']??''}'),trailing:Row(mainAxisSize:MainAxisSize.min,children:[IconButton(icon:const Icon(Icons.edit),onPressed:busy?null:()async{await Navigator.push(context,MaterialPageRoute(builder:(_)=>AlimOdeme(ad:widget.ad,index:i)));if(mounted)setState((){});}),IconButton(icon:const Icon(Icons.delete),onPressed:busy?null:()=>sil(i))]))]));}
 }
