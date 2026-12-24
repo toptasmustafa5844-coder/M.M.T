@@ -282,12 +282,6 @@ class GenelAyarlar extends StatelessWidget {
             const Color(0xFF218838),
             () => bilgi(context, 'Yedekleme'),
           ),
-          renkliButon(
-            'Müşteri Ekle',
-            Icons.person_add,
-            const Color(0xFFE67E22),
-            () => bilgi(context, 'Müşteri Ekle'),
-          ),
         ],
       ),
       bottomNavigationBar: altYazi(),
