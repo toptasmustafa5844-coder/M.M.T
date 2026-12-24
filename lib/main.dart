@@ -545,7 +545,7 @@ class AlimHesap extends StatelessWidget {
  const AlimHesap({super.key,required this.ad});
  @override Widget build(BuildContext context){
  final borc=odemeBakiye(ad);
- return Scaffold(appBar:AppBar(title:const Text('Hesap Özeti')),body:ListView(children:[ListTile(title:const Text('Alacak'),trailing:Text('${tlYazi(borc<0?-borc:0.0)}',style:const TextStyle(fontSize:24,fontWeight:FontWeight.bold,color:Colors.green))),ListTile(title:const Text('Verecek'),trailing:Text('${tlYazi(borc>0?borc:0.0)}',style:const TextStyle(fontSize:24,fontWeight:FontWeight.bold,color:Colors.green)))]));
+ return Scaffold(appBar:AppBar(title:const Text('Hesap Özeti')),body:ListView(children:[ListTile(title:const Text('Alacaklıyım'),trailing:Text('${tlYazi(borc<0?-borc:0.0)}',style:const TextStyle(fontSize:24,fontWeight:FontWeight.bold,color:Colors.green))),ListTile(title:const Text('Verecekliyim'),trailing:Text('${tlYazi(borc>0?borc:0.0)}',style:const TextStyle(fontSize:24,fontWeight:FontWeight.bold,color:Colors.green)))]));
  }
 }
 class AlimStok extends StatelessWidget {
@@ -605,7 +605,7 @@ class _AlimIadeState extends State<AlimIade>{
 
 List<Map<String,dynamic>> odemeler()=> (jsonDecode(tercihler.getString('alim_odemeler')??'[]') as List).map((e)=>Map<String,dynamic>.from(e as Map)).toList();
 double odemeBakiye(String ad)=>alimKayitlari().where((r)=>r['firma']==ad).fold<double>(0,(s,r)=>s+alimToplam(r))-odemeler().where((r)=>r['firma']==ad).fold<double>(0,(s,r)=>s+(r['tutar'] as num).toDouble());
-String odemeBakiyeYazi(double b)=>'${b<0?'Alacak':'Verecek'}: ${tlYazi(b.abs())}';
+String odemeBakiyeYazi(double b)=>'${b<0?'Alacaklıyım':'Verecekliyim'}: ${tlYazi(b.abs())}';
 class AlimOdeme extends StatefulWidget {
  final String ad; final int? index;
  const AlimOdeme({super.key,required this.ad,this.index});
