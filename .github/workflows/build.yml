@@ -27,6 +27,7 @@ jobs:
       - name: Prepare Android
         run: |
           flutter create --platforms=android --project-name mmt --org com.mmt .
+          sed -i '/<application/i\          <uses-permission android:name="android.permission.INTERNET" />\n          <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />' android/app/src/main/AndroidManifest.xml
 
       - name: Install dependencies
         run: flutter pub get
