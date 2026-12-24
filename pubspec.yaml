@@ -7,5 +7,8 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+  http: ^1.2.2
+  package_info_plus: ^8.1.0
+  ota_update: ^7.0.0
 flutter:
   uses-material-design: true
