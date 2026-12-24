@@ -481,7 +481,7 @@ class AlimFirmaMenu extends StatelessWidget {
           for (int i = 0; i < basliklar.length; i++)
             ElevatedButton(
               style: ElevatedButton.styleFrom(backgroundColor: renkler[i], foregroundColor: Colors.white, padding: const EdgeInsets.all(8), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),
-              onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => i == 0 ? AlimKayit(firma: firma) : i == 1 ? AlimGecmis(ad: ad) : i == 5 ? AlimHesap(ad: ad) : Scaffold(appBar: AppBar(title: Text(basliklar[i])), body: const Center(child: Text('Bu bölüm henüz hazırlanıyor.'))))),
+              onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => i == 0 ? AlimKayit(firma: firma) : i == 1 ? AlimGecmis(ad: ad) : i == 4 ? AlimIade(ad: ad) : i == 5 ? AlimHesap(ad: ad) : Scaffold(appBar: AppBar(title: Text(basliklar[i])), body: const Center(child: Text('Bu bölüm henüz hazırlanıyor.'))))),
               child: Text(basliklar[i], textAlign: TextAlign.center, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
             ),
         ],
@@ -491,7 +491,7 @@ class AlimFirmaMenu extends StatelessWidget {
 }
 
 List<Map<String,dynamic>> alimKayitlari() => (jsonDecode(tercihler.getString('alim_islemleri') ?? '[]') as List).map((e)=>Map<String,dynamic>.from(e as Map)).toList();
-double alimToplam(Map<String,dynamic> r) => (r['toplam'] as num).toDouble();
+double alimToplam(Map<String,dynamic> r) => (r['toplam'] as num).toDouble() * (r['iade']==true ? -1 : 1);
 class AlimKayit extends StatefulWidget {
  final Map<String,dynamic> firma;
  const AlimKayit({super.key,required this.firma});
@@ -539,7 +539,7 @@ class _AlimKayitState extends State<AlimKayit> {
 class AlimGecmis extends StatelessWidget {
  final String ad;
  const AlimGecmis({super.key,required this.ad});
- @override Widget build(BuildContext context)=>Scaffold(appBar:AppBar(title:const Text('Geçmiş Alınmış Ürünler')),body:ListView(children:[for(final r in alimKayitlari().reversed.where((r)=>r['firma']==ad)) ListTile(title:Text(r['urun'].toString()),subtitle:Text('${r['miktar']} ${r['birim']} — ${r['tarih']}'),trailing:Text('${alimToplam(r).toStringAsFixed(2)} ₺'))]));
+ @override Widget build(BuildContext context)=>Scaffold(appBar:AppBar(title:const Text('Geçmiş Alınmış Ürünler')),body:ListView(children:[for(final r in alimKayitlari().reversed.where((r)=>r['firma']==ad)) ListTile(title:Text(r['iade']==true ? 'İade — ${r['urun']}' : r['urun'].toString(),style:TextStyle(color:r['iade']==true?Colors.red:null)),subtitle:Text('${r['miktar']} ${r['birim']} — ${r['tarih']}'),trailing:Text('${alimToplam(r).toStringAsFixed(2)} ₺'))]));
 }
 class AlimHesap extends StatelessWidget {
  final String ad;
@@ -553,7 +553,53 @@ class AlimStok extends StatelessWidget {
  const AlimStok({super.key});
  @override Widget build(BuildContext context){
  final stok=<String,double>{};
- for(final r in alimKayitlari()){final k='${r['urun']} — ${r['birim']}';stok[k]=(stok[k]??0)+(r['miktar'] as num).toDouble();}
+ for(final r in alimKayitlari()){final k='${r['urun']} — ${r['birim']}';stok[k]=(stok[k]??0)+(r['miktar'] as num).toDouble()*(r['iade']==true?-1:1);}
  return Scaffold(appBar:AppBar(title:const Text('Stok / Kalan Ürünler')),body:ListView(children:[for(final e in stok.entries) ListTile(title:Text(e.key),trailing:Text(e.value.toString()))]));
+ }
+}
+
+class AlimIade extends StatefulWidget {
+ final String ad;
+ const AlimIade({super.key,required this.ad});
+ @override State<AlimIade> createState()=>_AlimIadeState();
+}
+class _AlimIadeState extends State<AlimIade>{
+ bool busy=false;
+ Future<void> duzenle(int index, {required bool yeni}) async {
+ if(busy)return;
+ final records=alimKayitlari();
+ final r=records[index];
+ final q=TextEditingController(text:yeni?'':r['miktar'].toString());
+ final p=TextEditingController(text:r['fiyat'].toString());
+ String? hata;
+ final result=await showDialog<Map<String,dynamic>>(context:context,builder:(ctx)=>StatefulBuilder(builder:(ctx,ss)=>AlertDialog(title:Text(yeni?'Ürün İadesi':'İade Düzenle'),content:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,children:[
+ Text('${r['urun']} — ${r['birim']}'),
+ TextField(controller:q,keyboardType:const TextInputType.numberWithOptions(decimal:true),decoration:const InputDecoration(labelText:'İade miktarı')),
+ TextField(controller:p,keyboardType:const TextInputType.numberWithOptions(decimal:true),decoration:const InputDecoration(labelText:'Birim fiyatı')),
+ if(hata!=null)Text(hata!,style:const TextStyle(color:Colors.red))
+ ])),actions:[TextButton(onPressed:()=>Navigator.pop(ctx),child:const Text('Vazgeç')),TextButton(onPressed:(){
+ final a=double.tryParse(q.text.replaceAll(',','.')),b=double.tryParse(p.text.replaceAll(',','.'));
+ if(a==null||b==null||!a.isFinite||!b.isFinite||a<=0||b<=0||!(a*b).isFinite){ss(()=>hata='Geçerli miktar ve fiyat girin.');return;}
+ double kalan=0;
+ for(int j=0;j<records.length;j++){final x=records[j];if(!yeni&&j==index)continue;if(x['firma']==widget.ad&&x['urun']==r['urun']&&x['birim']==r['birim'])kalan+=(x['miktar'] as num).toDouble()*(x['iade']==true?-1:1);}
+ if(a>kalan+0.0000001){ss(()=>hata='İade miktarı kalan alım miktarını aşamaz.');return;}
+ Navigator.pop(ctx,<String,dynamic>{...r,'iade':true,'miktar':a,'fiyat':b,'toplam':a*b,'tarih':yeni?DateTime.now().toIso8601String():r['tarih'],'duzenleme':DateTime.now().toIso8601String()});
+ },child:const Text('Kaydet'))])));
+ if(!mounted||result==null)return;
+ setState(()=>busy=true);
+ try{if(yeni){records.add(result);}else{records[index]=result;}
+ if(!await tercihler.setString('alim_islemleri',jsonEncode(records)))throw Exception('Kayıt başarısız');
+ if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('İade kaydedildi')));
+ }catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('Kayıt başarısız: $e')));}
+ finally{if(mounted)setState(()=>busy=false);}
+ }
+ @override Widget build(BuildContext context){
+ final records=alimKayitlari();
+ return Scaffold(appBar:AppBar(title:const Text('Ürün İadesi')),body:ListView(children:[
+ const ListTile(title:Text('İade edilecek alış kaydını seçin')),
+ for(int i=0;i<records.length;i++)if(records[i]['firma']==widget.ad&&records[i]['iade']!=true)ListTile(title:Text(records[i]['urun'].toString()),subtitle:Text('${records[i]['miktar']} ${records[i]['birim']} — ${records[i]['tarih']}'),trailing:TextButton(onPressed:busy?null:()=>duzenle(i,yeni:true),child:const Text('İade Et'))),
+ const Divider(),const ListTile(title:Text('Geçmiş İadeler')),
+ for(int i=0;i<records.length;i++)if(records[i]['firma']==widget.ad&&records[i]['iade']==true)ListTile(title:Text(records[i]['urun'].toString(),style:const TextStyle(color:Colors.red)),subtitle:Text('${records[i]['miktar']} ${records[i]['birim']} — ${alimToplam(records[i]).toStringAsFixed(2)} ₺'),trailing:IconButton(onPressed:busy?null:()=>duzenle(i,yeni:false),icon:const Icon(Icons.edit)))
+ ]));
  }
 }
