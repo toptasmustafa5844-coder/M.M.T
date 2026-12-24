@@ -445,9 +445,37 @@ class AlimFirmaIsimleri extends StatelessWidget {
                 foregroundColor: Colors.white,
               ),
               onPressed: () => Navigator.push(context, MaterialPageRoute(
-                builder: (_) => Scaffold(appBar: AppBar(title: Text(firma['Firma Adı'].toString()))),
+                builder: (_) => AlimFirmaMenu(ad: firma['Firma Adı'].toString()),
               )),
               child: Text(firma['Firma Adı'].toString(), textAlign: TextAlign.center),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class AlimFirmaMenu extends StatelessWidget {
+  final String ad;
+  const AlimFirmaMenu({super.key, required this.ad});
+  @override
+  Widget build(BuildContext context) {
+    const basliklar = ['Ürün Al', 'Geçmiş Alınmış Ürünler', 'Tahsilat Yap', 'Geçmiş Tahsilat', 'Ürün İadesi', 'Hesap Özeti Alacak Verecek'];
+    const renkler = [Color(0xFF1565C0), Color(0xFF218838), Color(0xFFB45309), Color(0xFF7B1FA2), Color(0xFFC62828), Color(0xFF00796B)];
+    return Scaffold(
+      appBar: AppBar(title: Text(ad)),
+      body: GridView.count(
+        padding: const EdgeInsets.all(12),
+        crossAxisCount: 2,
+        crossAxisSpacing: 8,
+        mainAxisSpacing: 8,
+        childAspectRatio: 1.8,
+        children: [
+          for (int i = 0; i < basliklar.length; i++)
+            ElevatedButton(
+              style: ElevatedButton.styleFrom(backgroundColor: renkler[i], foregroundColor: Colors.white, padding: const EdgeInsets.all(8), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),
+              onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => Scaffold(appBar: AppBar(title: Text(basliklar[i])), body: const Center(child: Text('Bu bölüm henüz hazırlanıyor.'))))),
+              child: Text(basliklar[i], textAlign: TextAlign.center, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
             ),
         ],
       ),
