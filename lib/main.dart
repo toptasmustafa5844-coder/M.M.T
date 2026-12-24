@@ -345,9 +345,9 @@ class _FirmaListesiState extends State<FirmaListesi> {
   }
   Future<void> kaydet() async { await tercihler.setString(anahtar,jsonEncode(firmalar)); }
   Future<void> ac(int? i) async {
-    final sonuc = await Navigator.push<Map<String,dynamic>>(context, MaterialPageRoute(builder: (_) => KayitEkrani(urun:false, veri:i == null ? {} : firmalar[i])));
+    final sonuc = await Navigator.push<Map<String,dynamic>>(context, MaterialPageRoute(builder: (_) => KayitEkrani(urun:false, veri:i == null ? {} : firmalar[i], otomatikKaydet: widget.alim ? (veri) async { if (i == null) { firmalar.add(veri); } else { firmalar[i] = veri; } await kaydet(); } : null)));
     if (!mounted || sonuc == null) return;
-    setState(() { if(i == null) { firmalar.add(sonuc); } else { firmalar[i]=sonuc; } });
+    setState(() { if(i == null) { if (!firmalar.contains(sonuc)) firmalar.add(sonuc); } else { firmalar[i]=sonuc; } });
     await kaydet();
   }
   @override
@@ -372,7 +372,8 @@ class _FirmaListesiState extends State<FirmaListesi> {
 class KayitEkrani extends StatefulWidget {
   final bool urun;
   final Map<String,dynamic> veri;
-  const KayitEkrani({super.key,required this.urun,required this.veri});
+  final Future<void> Function(Map<String,dynamic>)? otomatikKaydet;
+  const KayitEkrani({super.key,required this.urun,required this.veri,this.otomatikKaydet});
   @override
   State<KayitEkrani> createState()=>_KayitEkraniState();
 }
@@ -392,6 +393,11 @@ class _KayitEkraniState extends State<KayitEkrani> {
     final sonuc=await Navigator.push<Map<String,dynamic>>(context,MaterialPageRoute(builder:(_)=>KayitEkrani(urun:true,veri:i==null?{}:urunler[i])));
     if(!mounted || sonuc==null)return;
     setState((){if(i==null){urunler.add(sonuc);}else{urunler[i]=sonuc;}});
+    if (widget.otomatikKaydet != null && form.currentState!.validate()) {
+      final veri = <String,dynamic>{for(final a in alanlar.keys)a:alanlar[a]!.text.trim(),'urunler':urunler};
+      await widget.otomatikKaydet!(veri);
+      if (mounted) Navigator.pop(context, veri);
+    }
   }
   @override
   Widget build(BuildContext context)=>Scaffold(
@@ -445,7 +451,7 @@ class AlimFirmaIsimleri extends StatelessWidget {
                 foregroundColor: Colors.white,
               ),
               onPressed: () => Navigator.push(context, MaterialPageRoute(
-                builder: (_) => AlimFirmaMenu(ad: firma['Firma Adı'].toString()),
+                builder: (_) => AlimFirmaMenu(ad: firma['Firma Adı'].toString(), firma: firma),
               )),
               child: Text(firma['Firma Adı'].toString(), textAlign: TextAlign.center),
             ),
@@ -457,7 +463,8 @@ class AlimFirmaIsimleri extends StatelessWidget {
 
 class AlimFirmaMenu extends StatelessWidget {
   final String ad;
-  const AlimFirmaMenu({super.key, required this.ad});
+  final Map<String,dynamic> firma;
+  const AlimFirmaMenu({super.key, required this.ad, required this.firma});
   @override
   Widget build(BuildContext context) {
     const basliklar = ['Ürün Al', 'Geçmiş Alınmış Ürünler', 'Tahsilat Yap', 'Geçmiş Tahsilat', 'Ürün İadesi', 'Hesap Özeti Alacak Verecek'];
@@ -474,7 +481,7 @@ class AlimFirmaMenu extends StatelessWidget {
           for (int i = 0; i < basliklar.length; i++)
             ElevatedButton(
               style: ElevatedButton.styleFrom(backgroundColor: renkler[i], foregroundColor: Colors.white, padding: const EdgeInsets.all(8), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),
-              onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => Scaffold(appBar: AppBar(title: Text(basliklar[i])), body: const Center(child: Text('Bu bölüm henüz hazırlanıyor.'))))),
+              onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => Scaffold(appBar: AppBar(title: Text(basliklar[i])), body: i == 0 ? ListView(children: [for (final u in (firma['urunler'] as List? ?? [])) ListTile(title: Text(u['Ürün Adı'].toString()), subtitle: Text(u['Ölçü Birimi']?.toString() ?? ''), trailing: Text(u['Alış Birim Fiyatı']?.toString() ?? ''))]) : const Center(child: Text('Bu bölüm henüz hazırlanıyor.'))))),
               child: Text(basliklar[i], textAlign: TextAlign.center, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
             ),
         ],
