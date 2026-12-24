@@ -344,7 +344,7 @@ class _FirmaListesiState extends State<FirmaListesi> {
   }
   Future<void> kaydet() async { await tercihler.setString(anahtar,jsonEncode(firmalar)); }
   Future<void> ac(int? i) async {
-    final sonuc = await Navigator.push<Map<String,dynamic>>(context, MaterialPageRoute(builder: (_) => KayitEkrani(urun:false, veri:i == null ? {} : firmalar[i], otomatikKaydet: widget.alim ? (veri) async { if (i == null) { firmalar.add(veri); } else { firmalar[i] = veri; } await kaydet(); } : null)));
+    final sonuc = await Navigator.push<Map<String,dynamic>>(context, MaterialPageRoute(builder: (_) => KayitEkrani(urun:false, alim:widget.alim, veri:i == null ? {} : firmalar[i], otomatikKaydet: (veri) async { if (i == null) { firmalar.add(veri); } else { firmalar[i] = veri; } await kaydet(); })));
     if (!mounted || sonuc == null) return;
     setState(() { if(i == null) { if (!firmalar.contains(sonuc)) firmalar.add(sonuc); } else { firmalar[i]=sonuc; } });
     await kaydet();
@@ -370,9 +370,10 @@ class _FirmaListesiState extends State<FirmaListesi> {
 }
 class KayitEkrani extends StatefulWidget {
   final bool urun;
+  final bool alim;
   final Map<String,dynamic> veri;
   final Future<void> Function(Map<String,dynamic>)? otomatikKaydet;
-  const KayitEkrani({super.key,required this.urun,required this.veri,this.otomatikKaydet});
+  const KayitEkrani({super.key,required this.urun,required this.veri,this.alim=true,this.otomatikKaydet});
   @override
   State<KayitEkrani> createState()=>_KayitEkraniState();
 }
@@ -413,7 +414,7 @@ class _KayitEkraniState extends State<KayitEkrani> {
             keyboardType:a.contains('Numarası')?TextInputType.phone:a.contains('Fiyat')?const TextInputType.numberWithOptions(decimal:true):TextInputType.text,
             validator:(v)=>a==(widget.urun?'Ürün Adı':'Firma Adı')&&(v==null||v.trim().isEmpty)?'Bu alan zorunlu':null)),
       if(!widget.urun)...[
-        const Text('Firmadan Alınan Ürünler',style:TextStyle(fontSize:20,fontWeight:FontWeight.bold)),
+        Text(widget.alim?'Firmadan Alınan Ürünler':'Firmaya Verilen Ürünler',style:const TextStyle(fontSize:20,fontWeight:FontWeight.bold)),
         renkliButon('Ürün Ekle',Icons.add,Colors.blue,()=>urunAc(null)),
         for(int i=0;i<urunler.length;i++) ListTile(title:Text(urunler[i]['Ürün Adı'].toString()),onTap:()=>urunAc(i),trailing:Row(mainAxisSize:MainAxisSize.min,children:[
           IconButton(onPressed:()=>urunAc(i),icon:const Icon(Icons.edit)),
