@@ -114,6 +114,7 @@ class AnaEkran extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(
         title: const Text('M M T'),
+        actions: [IconButton(icon: const Icon(Icons.settings), tooltip: 'Genel Ayarlar', onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const GenelAyarlar())))],
       ),
       body: ListView(
         padding: const EdgeInsets.all(16),
@@ -131,20 +132,6 @@ class AnaEkran extends StatelessWidget {
               anaKart(context, 'Personel', Icons.groups, const Color(0xFF7B1FA2)),
               anaKart(context, 'Stok / Kalan Ürünler', Icons.inventory_2, const Color(0xFFD97706)),
             ],
-          ),
-          const SizedBox(height: 14),
-          renkliButon(
-            'Genel Ayarlar',
-            Icons.settings,
-            const Color(0xFF673AB7),
-            () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (_) => const GenelAyarlar(),
-                ),
-              );
-            },
           ),
         ],
       ),
