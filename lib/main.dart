@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
+import 'dart:convert';
+import 'package:http/http.dart' as http;
+import 'package:package_info_plus/package_info_plus.dart';
+import 'package:ota_update/ota_update.dart';
 
 void main() {
   runApp(const MMT());
@@ -130,43 +133,58 @@ class GenelAyarlar extends StatelessWidget {
     );
   }
 
-  void guncelle(BuildContext context) {
-    const adres =
-        'https://github.com/toptasmustafa5844-coder/M.M.T/actions';
-
-    showDialog(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('Uygulama Güncelleme'),
-        content: const Text(
-          'Yeni sürümleri GitHub üzerinden kontrol edebilirsiniz.',
+  Future<void> guncelle(BuildContext context) async {
+    final messenger = ScaffoldMessenger.of(context);
+    void mesaj(String text) {
+      messenger.showSnackBar(SnackBar(content: Text(text)));
+    }
+    try {
+      mesaj('Yeni sürüm kontrol ediliyor...');
+      final response = await http.get(Uri.parse(
+        'https://api.github.com/repos/toptasmustafa5844-coder/M.M.T/releases/latest',
+      )).timeout(const Duration(seconds: 25));
+      if (response.statusCode != 200) {
+        throw Exception('GitHub: ${response.statusCode}');
+      }
+      final release = jsonDecode(response.body) as Map<String, dynamic>;
+      final latest = int.parse((release['tag_name'] as String).substring(1));
+      final info = await PackageInfo.fromPlatform();
+      if (!context.mounted) return;
+      if (latest <= int.parse(info.buildNumber)) {
+        mesaj('Uygulamanız güncel.');
+        return;
+      }
+      final asset = (release['assets'] as List).firstWhere(
+        (a) => a['name'] == 'app-release.apk',
+      );
+      final approved = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: const Text('Yeni güncelleme hazır'),
+          content: Text('Sürüm $latest indirilsin mi?'),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Vazgeç')),
+            ElevatedButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Güncelle')),
+          ],
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext),
-            child: const Text('Kapat'),
-          ),
-          ElevatedButton(
-            onPressed: () async {
-              await Clipboard.setData(
-                const ClipboardData(text: adres),
-              );
-              if (!dialogContext.mounted) return;
-              Navigator.pop(dialogContext);
-              if (!context.mounted) return;
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(
-                  content: Text(
-                    'Bağlantı kopyalandı. Chrome adres çubuğuna yapıştırın.',
-                  ),
-                ),
-              );
-            },
-            child: const Text('Güncelleme Bağlantısını Kopyala'),
-          ),
-        ],
-      ),
-    );
+      );
+      if (approved != true) return;
+      await for (final event in OtaUpdate().execute(
+        asset['browser_download_url'] as String,
+        destinationFilename: 'mmt-update.apk',
+      )) {
+        if (event.status == OtaStatus.DOWNLOADING) {
+          messenger.hideCurrentSnackBar();
+          mesaj('İndiriliyor: %${event.value}');
+        } else if (event.status == OtaStatus.INSTALLING) {
+          mesaj('Android yükleme ekranını onaylayın.');
+        } else {
+          mesaj('Güncelleme: ${event.status.name}');
+        }
+      }
+    } catch (e) {
+      mesaj('Güncelleme başarısız: $e');
+    }
   }
 
   @override
