@@ -80,6 +80,32 @@ Widget altYazi() {
   );
 }
 
+Widget anaKart(BuildContext context, String baslik, IconData ikon, Color renk) {
+  return ElevatedButton(
+    style: ElevatedButton.styleFrom(
+      backgroundColor: renk,
+      foregroundColor: Colors.white,
+      padding: const EdgeInsets.all(8),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+    ),
+    onPressed: () => Navigator.push(context, MaterialPageRoute(
+      builder: (_) => Scaffold(
+        appBar: AppBar(title: Text(baslik)),
+        body: const Center(child: Text('Bu bölüm henüz hazırlanıyor.')),
+      ),
+    )),
+    child: Column(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        Icon(ikon, size: 30),
+        const SizedBox(height: 8),
+        Flexible(child: Text(baslik, textAlign: TextAlign.center,
+          style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold))),
+      ],
+    ),
+  );
+}
+
 class AnaEkran extends StatelessWidget {
   const AnaEkran({super.key});
 
@@ -92,6 +118,21 @@ class AnaEkran extends StatelessWidget {
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
+          GridView.count(
+            crossAxisCount: 2,
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            crossAxisSpacing: 12,
+            mainAxisSpacing: 12,
+            childAspectRatio: 1.35,
+            children: [
+              anaKart(context, 'Ürün Aldığım Yerler', Icons.add_box, const Color(0xFF1565C0)),
+              anaKart(context, 'Ürün Verdiğim Yerler', Icons.local_shipping, const Color(0xFF218838)),
+              anaKart(context, 'Personel', Icons.groups, const Color(0xFF7B1FA2)),
+              anaKart(context, 'Stok / Kalan Ürünler', Icons.inventory_2, const Color(0xFFD97706)),
+            ],
+          ),
+          const SizedBox(height: 14),
           renkliButon(
             'Genel Ayarlar',
             Icons.settings,
