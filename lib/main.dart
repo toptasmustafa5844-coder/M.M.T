@@ -538,7 +538,7 @@ class _AlimKayitState extends State<AlimKayit> {
 class AlimGecmis extends StatelessWidget {
  final String ad;
  const AlimGecmis({super.key,required this.ad});
- @override Widget build(BuildContext context)=>Scaffold(appBar:AppBar(title:const Text('Geçmiş Alınmış Ürünler')),body:ListView(children:[for(final r in alimKayitlari().reversed.where((r)=>r['firma']==ad)) ListTile(title:Text(r['iade']==true ? 'İade — ${r['urun']}' : r['urun'].toString(),style:TextStyle(color:r['iade']==true?Colors.red:null)),subtitle:Text('${r['miktar']} ${r['birim']} — ${r['tarih']}'),trailing:Text('${tlYazi(alimToplam(r))}'))]));
+ @override Widget build(BuildContext context)=>Scaffold(appBar:AppBar(title:const Text('Geçmiş Alınmış Ürünler')),body:ListView(children:[for(final r in alimKayitlari().reversed.where((r)=>r['firma']==ad)) ListTile(title:Text(r['iade']==true ? 'İade — ${r['urun']}' : r['urun'].toString(),style:TextStyle(color:r['iade']==true?Colors.red:null)),subtitle:Text('${r['miktar']} ${r['birim']} — ${r['tarih']}'),trailing:Text('${tlYazi(alimToplam(r))}',style:const TextStyle(fontSize:24,fontWeight:FontWeight.bold,color:Colors.green)))]));
 }
 class AlimHesap extends StatelessWidget {
  final String ad;
