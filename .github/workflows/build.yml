@@ -29,6 +29,16 @@ jobs:
           flutter create --platforms=android --project-name mmt --org com.mmt .
           sed -i '/<application/i\          <uses-permission android:name="android.permission.INTERNET" />\n          <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />' android/app/src/main/AndroidManifest.xml
 
+      - name: Enable Java library desugaring
+        run: |
+          if [ -f android/app/build.gradle.kts ]; then
+            sed -i '/compileOptions {/a\        isCoreLibraryDesugaringEnabled = true' android/app/build.gradle.kts
+            printf '\ndependencies {\n    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.5")\n}\n' >> android/app/build.gradle.kts
+          else
+            sed -i '/compileOptions {/a\        coreLibraryDesugaringEnabled true' android/app/build.gradle
+            printf "\ndependencies {\n    coreLibraryDesugaring 'com.android.tools:desugar_jdk_libs:2.1.5'\n}\n" >> android/app/build.gradle
+          fi
+
       - name: Install dependencies
         run: flutter pub get
 
