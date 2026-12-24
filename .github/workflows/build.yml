@@ -5,6 +5,10 @@ on:
   push:
     branches: [main]
 
+concurrency:
+  group: mmt-android-release
+  cancel-in-progress: true
+
 permissions:
   contents: write
 
@@ -23,6 +27,7 @@ jobs:
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
+          cache: true
 
       - name: Prepare Android
         run: |
