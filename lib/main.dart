@@ -119,7 +119,7 @@ Widget anaKart(BuildContext context, String baslik, IconData ikon, Color renk) {
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
     ),
     onPressed: () => Navigator.push(context, MaterialPageRoute(
-      builder: (_) => Scaffold(
+      builder: (_) => baslik == anaBasliklar[0] ? const AlimFirmaIsimleri() : Scaffold(
         appBar: AppBar(title: Text(baslik)),
         body: const Center(child: Text('Bu bölüm henüz hazırlanıyor.')),
       ),
@@ -417,4 +417,32 @@ class _KayitEkraniState extends State<KayitEkrani> {
       ],
       renkliButon('Kaydet',Icons.save,Colors.green,(){if(form.currentState!.validate()){Navigator.pop(context,<String,dynamic>{for(final a in alanlar.keys)a:alanlar[a]!.text.trim(),if(!widget.urun)'urunler':urunler});}}),
     ])),bottomNavigationBar:altYazi());
+}
+
+class AlimFirmaIsimleri extends StatelessWidget {
+  const AlimFirmaIsimleri({super.key});
+  @override
+  Widget build(BuildContext context) {
+    final firmalar = (jsonDecode(tercihler.getString('alim_firmalari_v21') ?? '[]') as List)
+        .map((e) => Map<String,dynamic>.from(e as Map)).toList();
+    return Scaffold(
+      appBar: AppBar(title: const Text('Ürün Aldığım Yerler')),
+      body: GridView.count(
+        padding: const EdgeInsets.all(12),
+        crossAxisCount: 2,
+        crossAxisSpacing: 8,
+        mainAxisSpacing: 8,
+        childAspectRatio: 2,
+        children: [
+          for (final firma in firmalar)
+            ElevatedButton(
+              onPressed: () => Navigator.push(context, MaterialPageRoute(
+                builder: (_) => Scaffold(appBar: AppBar(title: Text(firma['Firma Adı'].toString()))),
+              )),
+              child: Text(firma['Firma Adı'].toString(), textAlign: TextAlign.center),
+            ),
+        ],
+      ),
+    );
+  }
 }
