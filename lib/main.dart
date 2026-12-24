@@ -1,11 +1,41 @@
 import 'package:flutter/material.dart';
 import 'dart:convert';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:http/http.dart' as http;
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:ota_update/ota_update.dart';
 
-void main() {
+const anaBasliklar = ['Ürün Aldığım Yerler', 'Ürün Verdiğim Yerler', 'Personel', 'Stok / Kalan Ürünler'];
+final anaGorunum = ValueNotifier<List<bool>>(List.filled(anaBasliklar.length, true));
+late SharedPreferences tercihler;
+
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  tercihler = await SharedPreferences.getInstance();
+  anaGorunum.value = List.generate(anaBasliklar.length, (i) => tercihler.getBool('home_visible_$i') ?? true);
   runApp(const MMT());
+}
+
+class AnaEkranDuzeni extends StatelessWidget {
+  const AnaEkranDuzeni({super.key});
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: const Text('ANA EKRAN DÜZENİ')),
+    body: ValueListenableBuilder<List<bool>>(
+      valueListenable: anaGorunum,
+      builder: (context, values, _) => ListView(
+        children: List.generate(anaBasliklar.length, (i) => SwitchListTile(
+          title: Text(anaBasliklar[i]),
+          value: values[i],
+          activeColor: Colors.green,
+          onChanged: (value) async {
+            anaGorunum.value = List<bool>.of(anaGorunum.value)..[i] = value;
+            await tercihler.setBool('home_visible_$i', value);
+          },
+        )),
+      ),
+    ),
+  );
 }
 
 class MMT extends StatelessWidget {
@@ -116,7 +146,9 @@ class AnaEkran extends StatelessWidget {
         title: const Text('M M T'),
         actions: [IconButton(icon: const Icon(Icons.settings), tooltip: 'Genel Ayarlar', onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const GenelAyarlar())))],
       ),
-      body: ListView(
+      body: ValueListenableBuilder<List<bool>>(
+        valueListenable: anaGorunum,
+        builder: (context, values, _) => ListView(
         padding: const EdgeInsets.all(16),
         children: [
           GridView.count(
@@ -127,13 +159,14 @@ class AnaEkran extends StatelessWidget {
             mainAxisSpacing: 12,
             childAspectRatio: 1.35,
             children: [
-              anaKart(context, 'Ürün Aldığım Yerler', Icons.add_box, const Color(0xFF1565C0)),
-              anaKart(context, 'Ürün Verdiğim Yerler', Icons.local_shipping, const Color(0xFF218838)),
-              anaKart(context, 'Personel', Icons.groups, const Color(0xFF7B1FA2)),
-              anaKart(context, 'Stok / Kalan Ürünler', Icons.inventory_2, const Color(0xFFD97706)),
+              if (values[0]) anaKart(context, 'Ürün Aldığım Yerler', Icons.add_box, const Color(0xFF1565C0)),
+              if (values[1]) anaKart(context, 'Ürün Verdiğim Yerler', Icons.local_shipping, const Color(0xFF218838)),
+              if (values[2]) anaKart(context, 'Personel', Icons.groups, const Color(0xFF7B1FA2)),
+              if (values[3]) anaKart(context, 'Stok / Kalan Ürünler', Icons.inventory_2, const Color(0xFFD97706)),
             ],
           ),
         ],
+      ),
       ),
       bottomNavigationBar: altYazi(),
     );
@@ -264,6 +297,12 @@ class GenelAyarlar extends StatelessWidget {
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
+          renkliButon(
+            'Ana Ekran Düzeni',
+            Icons.dashboard_customize,
+            const Color(0xFF673AB7),
+            () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AnaEkranDuzeni())),
+          ),
           renkliButon(
             'Güncelle',
             Icons.refresh,
