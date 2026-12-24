@@ -545,7 +545,7 @@ class AlimHesap extends StatelessWidget {
  const AlimHesap({super.key,required this.ad});
  @override Widget build(BuildContext context){
  final borc=odemeBakiye(ad);
- return Scaffold(appBar:AppBar(title:const Text('Hesap Özeti')),body:ListView(children:[ListTile(title:const Text('Alacak'),trailing:Text('${tlYazi(borc<0?-borc:0.0)}')),ListTile(title:const Text('Verecek'),trailing:Text('${tlYazi(borc>0?borc:0.0)}'))]));
+ return Scaffold(appBar:AppBar(title:const Text('Hesap Özeti')),body:ListView(children:[ListTile(title:const Text('Alacak'),trailing:Text('${tlYazi(borc<0?-borc:0.0)}',style:const TextStyle(fontSize:24,fontWeight:FontWeight.bold,color:Colors.green))),ListTile(title:const Text('Verecek'),trailing:Text('${tlYazi(borc>0?borc:0.0)}',style:const TextStyle(fontSize:24,fontWeight:FontWeight.bold,color:Colors.green)))]));
  }
 }
 class AlimStok extends StatelessWidget {
@@ -651,7 +651,7 @@ class _AlimOdemeGecmisState extends State<AlimOdemeGecmis>{
  }
  @override Widget build(BuildContext context){final records=odemeler();return Scaffold(appBar:AppBar(title:const Text('Geçmiş Tahsilat')),body:ListView(children:[
  ListTile(title:Text(odemeBakiyeYazi(odemeBakiye(widget.ad)))),
- for(int i=records.length-1;i>=0;i--)if(records[i]['firma']==widget.ad)ListTile(title:Text('${tlYazi(records[i]['tutar'] as num)} — ${records[i]['yontem']}'),subtitle:Text('${records[i]['tarih']}\n${records[i]['not']??''}'),trailing:Row(mainAxisSize:MainAxisSize.min,children:[IconButton(icon:const Icon(Icons.edit),onPressed:busy?null:()async{await Navigator.push(context,MaterialPageRoute(builder:(_)=>AlimOdeme(ad:widget.ad,index:i)));if(mounted)setState((){});}),IconButton(icon:const Icon(Icons.delete),onPressed:busy?null:()=>sil(i))]))]));}
+ for(int i=records.length-1;i>=0;i--)if(records[i]['firma']==widget.ad)ListTile(title:Text.rich(TextSpan(children:[TextSpan(text:tlYazi(records[i]['tutar'] as num),style:const TextStyle(fontSize:24,fontWeight:FontWeight.bold,color:Colors.green)),TextSpan(text:' — ${records[i]['yontem']}')])),subtitle:Text('${records[i]['tarih']}\n${records[i]['not']??''}'),trailing:Row(mainAxisSize:MainAxisSize.min,children:[IconButton(icon:const Icon(Icons.edit),onPressed:busy?null:()async{await Navigator.push(context,MaterialPageRoute(builder:(_)=>AlimOdeme(ad:widget.ad,index:i)));if(mounted)setState((){});}),IconButton(icon:const Icon(Icons.delete),onPressed:busy?null:()=>sil(i))]))]));}
 }
 
 Future<void> mmtSifirla(BuildContext context) async {
